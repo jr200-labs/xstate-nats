@@ -122,6 +122,32 @@ fetch_workflow() {
         rm -f "$staged"
         return 1
     fi
+    if [[ "$workflow" = ci-docker || "$workflow" = ci-docker-seed ]]; then
+        local timeout ignored event
+        ignored=$(yq -o=json -I=0 '.["docker-ci-paths-ignore"] // []' "$CONFIG") || return 1
+        if [[ "$ignored" != '[]' ]]; then
+            if ! printf '%s\n' "$ignored" | yq -e 'tag == "!!seq" and (map(select(tag != "!!str" or . == "")) | length == 0)' >/dev/null; then
+                warn "docker-ci-paths-ignore must be a list of nonempty path patterns"
+                rm -f "$staged"
+                return 1
+            fi
+            event=pull_request
+            [[ "$workflow" != ci-docker-seed ]] || event=push
+            EVENT="$event" IGNORED="$ignored" yq -i '.on[strenv(EVENT)].paths-ignore = (strenv(IGNORED) | from_json)' "$staged" || return 1
+        fi
+        timeout=$(yq -r '.["docker-ci-timeout-minutes"] // 0' "$CONFIG") || return 1
+        if [[ ! "$timeout" =~ ^(0|[1-9][0-9]*)$ ]] || (( timeout > 360 )); then
+            warn "docker-ci-timeout-minutes must be between 0 and 360"
+            rm -f "$staged"
+            return 1
+        fi
+        if (( timeout > 0 )); then
+            TIMEOUT_MINUTES="$timeout" yq -i '.jobs.ci.with.["timeout-minutes"] = env(TIMEOUT_MINUTES)' "$staged" || return 1
+        fi
+        if [[ "$workflow" = ci-docker ]] && yq -e '.["docker-ci-ghcr-read"] == true' "$CONFIG" >/dev/null; then
+            yq -i '.permissions.packages = "read" | .jobs.ci.uses = "jr200-labs/github-action-templates/.github/workflows/ci_docker_ghcr.yaml@master"' "$staged" || return 1
+        fi
+    fi
     if [ "$workflow" = renovate ]; then
         cron=$(renovate_cron) || { rm -f "$staged"; return 1; }
         if ! RENOVATE_CRON="$cron" yq -i '.on.schedule = [{"cron": strenv(RENOVATE_CRON)}]' "$staged"; then
@@ -241,7 +267,7 @@ cleanup_legacy_commitlint() {
 
 has_resolved_workflow() {
     local workflow="$1"
-    echo "$WORKFLOWS" | grep -qx "$workflow"
+    grep -Fqx -- "$workflow" <<<"$WORKFLOWS"
 }
 
 enforce_release_config_policy() {
@@ -518,7 +544,7 @@ case "$MODE" in
             if [[ "$name" == bespoke_* ]]; then
                 continue
             fi
-            if ! echo "$WORKFLOWS" | grep -qx "$name"; then
+            if ! has_resolved_workflow "$name"; then
                 echo "unexpected workflow: $f (not in resolved set; rename to bespoke_*.yaml or remove)"
                 rc=1
             fi

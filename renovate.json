@@ -8,5 +8,18 @@
       "minimumReleaseAge": "1 day",
       "internalChecksFilter": "strict"
     }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Track the NATS image used by the documentation recovery test.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/bespoke_docs\\.yaml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>docker) depName=(?<depName>nats)[ \\t]*\\r?\\n[ \\t]+NATS_IMAGE:[ \\t]+nats:(?<currentValue>[^\\s]+)"
+      ],
+      "versioningTemplate": "docker"
+    }
   ]
 }

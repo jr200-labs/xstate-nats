@@ -26,10 +26,13 @@ jobs:
       - run: quarto render docs
       - run: npx --yes "$(node -p 'require("./package.json").packageManager')" run demo:test
       - name: Start disposable NATS broker for recovery checks
+        env:
+          # renovate: datasource=docker depName=nats
+          NATS_IMAGE: nats:2.15.3-alpine
         run: |
           docker run -d --name demo-nats -p 127.0.0.1:42222:42222 \
             -v "$PWD/nats-server.conf:/etc/nats/nats-server.conf:ro" \
-            nats:2.14.7-alpine -c /etc/nats/nats-server.conf -sd /tmp/nats
+            "$NATS_IMAGE" -c /etc/nats/nats-server.conf -sd /tmp/nats
       - name: Verify live KV recovery and resubscription
         env:
           DEMO_NATS_WS: ws://127.0.0.1:42222

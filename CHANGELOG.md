@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.10.3](https://github.com/jr200-labs/xstate-nats/compare/v0.10.2...v0.10.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* align Renovate with pnpm release age policy ([#172](https://github.com/jr200-labs/xstate-nats/issues/172)) ([1d93159](https://github.com/jr200-labs/xstate-nats/commit/1d93159f4d05452e99c1aedae18e3c563c37d3f4))
+* **deps:** update all non-major dependencies ([#159](https://github.com/jr200-labs/xstate-nats/issues/159)) ([17f7a80](https://github.com/jr200-labs/xstate-nats/commit/17f7a805042b038383cf60647bc2974c8e52f778))
+* **deps:** update dependency jr200-labs/github-action-templates to shared-v0.1.100 ([#162](https://github.com/jr200-labs/xstate-nats/issues/162)) ([be9969c](https://github.com/jr200-labs/xstate-nats/commit/be9969caaf69d8c20edc4afc5507ff4a88dd3576))
+* **deps:** update dependency jr200-labs/github-action-templates to shared-v0.1.116 ([#165](https://github.com/jr200-labs/xstate-nats/issues/165)) ([284c5e8](https://github.com/jr200-labs/xstate-nats/commit/284c5e8bb7113a67ec1137ec651b043a488bd623))
+* **deps:** update dependency jr200-labs/github-action-templates to shared-v0.1.95 ([#158](https://github.com/jr200-labs/xstate-nats/issues/158)) ([118b1e1](https://github.com/jr200-labs/xstate-nats/commit/118b1e1ac988931ac0088bdfd7a58d148143af64))
+* **deps:** update dependency typescript-eslint to ^8.75.0 ([#166](https://github.com/jr200-labs/xstate-nats/issues/166)) ([9988726](https://github.com/jr200-labs/xstate-nats/commit/998872675afeafaf56bfa2f2cc0e419c8d71fd11))
+* **deps:** update dependency typescript-eslint to ^8.75.0 ([#171](https://github.com/jr200-labs/xstate-nats/issues/171)) ([97f6fb5](https://github.com/jr200-labs/xstate-nats/commit/97f6fb56f8f6b7c651efe6be8a57a62428f7ca72))
+* **deps:** update github-actions ([#163](https://github.com/jr200-labs/xstate-nats/issues/163)) ([4e44746](https://github.com/jr200-labs/xstate-nats/commit/4e4474652b97e8c257b9cca1f262b944b064b3d2))
+* **deps:** update github-actions ([#167](https://github.com/jr200-labs/xstate-nats/issues/167)) ([42bf644](https://github.com/jr200-labs/xstate-nats/commit/42bf644bb41177ef0e3678e7b5f001089816c4bb))
+* **deps:** update peter-evans/create-pull-request action to v8.1.2 ([#160](https://github.com/jr200-labs/xstate-nats/issues/160)) ([d62c2f8](https://github.com/jr200-labs/xstate-nats/commit/d62c2f8e6c7e54d31aec6af87579db4274f38c44))
+* expose confirmed NATS reconnect state ([#164](https://github.com/jr200-labs/xstate-nats/issues/164)) ([5ccd993](https://github.com/jr200-labs/xstate-nats/commit/5ccd993e5bfaf5a9236f6fe686e612dd0431353e))
+* restore lint dependency compatible with release age policy ([#169](https://github.com/jr200-labs/xstate-nats/issues/169)) ([25cf77d](https://github.com/jr200-labs/xstate-nats/commit/25cf77d8d6a05caecb934671ccf50dd44d522d22))
+* restore release CI compatibility ([#170](https://github.com/jr200-labs/xstate-nats/issues/170)) ([ea96968](https://github.com/jr200-labs/xstate-nats/commit/ea9696814b9b07075de9c022c90cf5bb9985e0b5))
+
 ## [0.10.2](https://github.com/jr200-labs/xstate-nats/compare/v0.10.1...v0.10.2) (2026-11-04)
 
 

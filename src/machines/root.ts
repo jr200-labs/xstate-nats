@@ -208,6 +208,8 @@ export const natsMachine = setup({
     }),
   },
   guards: {
+    canReconnect: ({ context }) =>
+      Boolean(context.natsConfig && context.connection && !context.reconnecting),
     allManagersReady: ({ context }) => {
       const hasValidConnection = context.connection !== null
       const subjectReady = context.subjectManagerReady
@@ -248,6 +250,8 @@ export const natsMachine = setup({
     { src: 'kv', id: 'kv' },
   ],
   on: {
+    // Other states either have no usable connection or already have work in flight.
+    RECONNECT: {},
     'CREDENTIALS.RELOAD': { actions: 'reloadCredentials' },
     'NATS_CONNECTION.CLOSE': {
       target: '.closed',
@@ -300,6 +304,7 @@ export const natsMachine = setup({
     configured: {
       entry: ['clearDeferredCloseActions'],
       on: {
+        RECONNECT: {},
         'SUBJECT.REQUEST': { actions: 'rejectUnavailableRequest' },
         CONFIGURE: {
           actions: ['stopCredentialActor', 'configureNats', lifecycleAction('configured')],
@@ -448,18 +453,22 @@ export const natsMachine = setup({
         },
       ],
       on: {
-        RECONNECT: {
-          actions: [
-            assign({ reconnecting: true }),
-            ({ context, self }) => {
-              void context.connection?.reconnect().catch((error) => {
-                if (self.getSnapshot().context.connection === context.connection) {
-                  self.send({ type: 'FAIL', error })
-                }
-              })
-            },
-          ],
-        },
+        RECONNECT: [
+          {
+            guard: 'canReconnect',
+            actions: [
+              assign({ reconnecting: true }),
+              ({ context, self }) => {
+                void context.connection?.reconnect().catch((error) => {
+                  if (self.getSnapshot().context.connection === context.connection) {
+                    self.send({ type: 'FAIL', error })
+                  }
+                })
+              },
+            ],
+          },
+          {},
+        ],
         'NATS_CONNECTION.DISCONNECTED': { actions: assign({ reconnecting: true }) },
         'NATS_CONNECTION.RECONNECTING': { actions: assign({ reconnecting: true }) },
         'NATS_CONNECTION.RECONNECT': { actions: assign({ reconnecting: false }) },

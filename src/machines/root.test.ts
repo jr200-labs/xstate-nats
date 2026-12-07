@@ -288,7 +288,7 @@ describe('natsMachine', () => {
     configureAndConnect(actor)
     await vi.waitFor(() => expect(actor.getSnapshot().matches('connected')).toBe(true))
 
-    actor.send({ type: 'RECONNECT_NOW' })
+    actor.send({ type: 'RECONNECT' })
     expect(mockConnection.reconnect).toHaveBeenCalledOnce()
     expect(actor.getSnapshot().context.reconnecting).toBe(true)
     actor.send({ type: 'NATS_CONNECTION.RECONNECTING', status: { type: 'forceReconnect' } })

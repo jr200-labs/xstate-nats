@@ -45,7 +45,6 @@ type InternalEvents =
   | { type: 'CONNECTED'; connection: NatsConnection }
   | { type: 'DISCONNECTED' }
   | { type: 'FAIL'; error: Error }
-  | { type: 'RECONNECT' }
   | { type: 'CLOSE' }
   | { type: 'CREDENTIALS.UNAVAILABLE'; error: Error }
   | NatsStatusEvents
@@ -55,7 +54,7 @@ export type ExternalEvents =
   | { type: 'CONFIGURE'; config: NatsConnectionConfig }
   | { type: 'CONNECT' }
   | { type: 'DISCONNECT' }
-  | { type: 'RECONNECT_NOW' }
+  | { type: 'RECONNECT' }
   | { type: 'RESET' }
   | { type: 'CREDENTIALS.RELOAD' }
   | NatsTrafficResetEvent
@@ -449,7 +448,7 @@ export const natsMachine = setup({
         },
       ],
       on: {
-        RECONNECT_NOW: {
+        RECONNECT: {
           actions: [
             assign({ reconnecting: true }),
             ({ context, self }) => {

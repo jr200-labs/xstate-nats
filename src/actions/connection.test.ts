@@ -326,7 +326,14 @@ describe('connectToNats', () => {
     expect(statusEvents).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: 'NATS_CONNECTION.DISCONNECTED' }),
-        expect.objectContaining({ type: 'NATS_CONNECTION.RECONNECT' }),
+        expect.objectContaining({
+          type: 'NATS_CONNECTION.RECONNECT',
+          status: { type: 'reconnect', data: {} },
+        }),
+        expect.objectContaining({
+          type: 'NATS_CONNECTION.RECONNECTING',
+          status: { type: 'forceReconnect', data: {} },
+        }),
         expect.objectContaining({ type: 'NATS_CONNECTION.CLOSE' }),
       ]),
     )

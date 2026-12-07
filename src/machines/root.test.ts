@@ -92,6 +92,7 @@ const slowKvMachine = createMachine({
 })
 
 const mockConnection = {
+  reconnect: vi.fn().mockResolvedValue(undefined),
   drain: vi.fn().mockResolvedValue(undefined),
   close: vi.fn().mockResolvedValue(undefined),
   getServer: vi.fn().mockReturnValue('ws://localhost:4222'),
@@ -140,6 +141,7 @@ function configureAndConnect(actor: any) {
 describe('natsMachine', () => {
   beforeEach(() => {
     subjectEventSpy.mockClear()
+    mockConnection.reconnect.mockClear()
     vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.spyOn(console, 'error').mockImplementation(() => {})
   })
@@ -279,6 +281,58 @@ describe('natsMachine', () => {
     await vi.waitFor(() => {
       expect(actor.getSnapshot().value).toBe('closed')
     })
+    actor.stop()
+  })
+
+  it.each([
+    'not_configured',
+    'configured',
+    'connecting',
+    'initialise_managers',
+    'closing',
+    'closed',
+    'error',
+  ] as const)('disallows RECONNECT in %s', async (value) => {
+    const machine = createTestMachine()
+    const actor = createActor(machine).start()
+    configureAndConnect(actor)
+    await vi.waitFor(() => expect(actor.getSnapshot().matches('connected')).toBe(true))
+    const context = actor.getSnapshot().context
+    actor.stop()
+    const snapshot = machine.resolveState({
+      value,
+      context,
+    })
+
+    expect(snapshot.can({ type: 'RECONNECT' })).toBe(false)
+  })
+
+  it('keeps the same connection unavailable until a reconnect is confirmed', async () => {
+    const actor = createActor(createTestMachine()).start()
+    configureAndConnect(actor)
+    await vi.waitFor(() => expect(actor.getSnapshot().matches('connected')).toBe(true))
+
+    expect(actor.getSnapshot().can({ type: 'RECONNECT' })).toBe(true)
+    actor.send({ type: 'RECONNECT' })
+    expect(actor.getSnapshot().can({ type: 'RECONNECT' })).toBe(false)
+    actor.send({ type: 'RECONNECT' })
+    expect(mockConnection.reconnect).toHaveBeenCalledOnce()
+    expect(actor.getSnapshot().context.reconnecting).toBe(true)
+    actor.send({ type: 'NATS_CONNECTION.RECONNECTING', status: { type: 'forceReconnect' } })
+    expect(actor.getSnapshot().context.reconnecting).toBe(true)
+    actor.send({
+      type: 'NATS_CONNECTION.RECONNECT',
+      status: { type: 'reconnect', server: 'localhost' },
+    })
+    expect(actor.getSnapshot().context.reconnecting).toBe(false)
+    expect(actor.getSnapshot().can({ type: 'RECONNECT' })).toBe(true)
+    expect(actor.getSnapshot().context.connection).toBe(mockConnection)
+
+    actor.send({
+      type: 'NATS_CONNECTION.DISCONNECTED',
+      status: { type: 'disconnect', server: 'localhost' },
+    })
+    expect(actor.getSnapshot().context.reconnecting).toBe(true)
     actor.stop()
   })
 

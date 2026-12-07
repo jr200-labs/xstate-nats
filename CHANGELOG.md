@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.4](https://github.com/jr200-labs/xstate-nats/compare/v0.10.3...v0.10.4) (2026-12-07)
+
+
+### Bug Fixes
+
+* track the documentation NATS image in Renovate ([#173](https://github.com/jr200-labs/xstate-nats/issues/173)) ([d5d2aca](https://github.com/jr200-labs/xstate-nats/commit/d5d2acac3a35012ab02cba53c40072cf4ba496aa))
+
 ## [0.10.3](https://github.com/jr200-labs/xstate-nats/compare/v0.10.2...v0.10.3) (2026-12-07)
 
 

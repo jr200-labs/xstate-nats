@@ -29,6 +29,7 @@ export interface NatsConnectionConfig {
 
 export interface Context {
   connection: NatsConnection | null
+  reconnecting: boolean
   error?: Error
   natsConfig?: NatsConnectionConfig
   retries: number
@@ -54,6 +55,7 @@ export type ExternalEvents =
   | { type: 'CONFIGURE'; config: NatsConnectionConfig }
   | { type: 'CONNECT' }
   | { type: 'DISCONNECT' }
+  | { type: 'RECONNECT_NOW' }
   | { type: 'RESET' }
   | { type: 'CREDENTIALS.RELOAD' }
   | NatsTrafficResetEvent
@@ -232,6 +234,7 @@ export const natsMachine = setup({
   initial: 'not_configured',
   context: {
     connection: null,
+    reconnecting: false,
     error: undefined,
     natsConfig: undefined,
     retries: 0,
@@ -320,13 +323,21 @@ export const natsMachine = setup({
       },
     },
     connecting: {
-      entry: ['clearDeferredCloseActions', lifecycleAction('connecting')],
+      entry: [
+        assign({ reconnecting: false }),
+        'clearDeferredCloseActions',
+        lifecycleAction('connecting'),
+      ],
       on: {
         'SUBJECT.REQUEST': { actions: 'rejectUnavailableRequest' },
         CONFIGURE: {
           target: 'connecting',
           reenter: true,
           actions: ['stopCredentialActor', 'configureNats', lifecycleAction('connecting')],
+        },
+        DISCONNECT: {
+          target: 'closed',
+          actions: 'stopCredentialActor',
         },
         CONNECT: {
           actions: lifecycleAction('connecting'),
@@ -375,6 +386,9 @@ export const natsMachine = setup({
         sendTo('kv', ({ context }) => ({ type: 'KV.CONNECT', connection: context.connection! })),
       ],
       on: {
+        'NATS_CONNECTION.DISCONNECTED': { actions: assign({ reconnecting: true }) },
+        'NATS_CONNECTION.RECONNECTING': { actions: assign({ reconnecting: true }) },
+        'NATS_CONNECTION.RECONNECT': { actions: assign({ reconnecting: false }) },
         'SUBJECT.REQUEST': { actions: 'rejectUnavailableRequest' },
         CONFIGURE: {
           target: 'closing',
@@ -435,16 +449,26 @@ export const natsMachine = setup({
         },
       ],
       on: {
-        'NATS_CONNECTION.CLOSE': {
-          target: 'closed',
+        RECONNECT_NOW: {
           actions: [
-            assign({
-              connection: (_) => null,
-              subjectManagerReady: (_) => false,
-              kvManagerReady: (_) => false,
-            }),
-            lifecycleAction('closed'),
+            assign({ reconnecting: true }),
+            ({ context, self }) => {
+              void context.connection?.reconnect().catch((error) => {
+                if (self.getSnapshot().context.connection === context.connection) {
+                  self.send({ type: 'FAIL', error })
+                }
+              })
+            },
           ],
+        },
+        'NATS_CONNECTION.DISCONNECTED': { actions: assign({ reconnecting: true }) },
+        'NATS_CONNECTION.RECONNECTING': { actions: assign({ reconnecting: true }) },
+        'NATS_CONNECTION.RECONNECT': { actions: assign({ reconnecting: false }) },
+        'NATS_CONNECTION.ERROR': { actions: lifecycleAction('connected') },
+        'NATS_CONNECTION.CLOSE': { target: 'closed' },
+        FAIL: {
+          target: 'closing',
+          actions: assign({ error: ({ event }) => event.error }),
         },
         CONFIGURE: {
           target: 'closing',

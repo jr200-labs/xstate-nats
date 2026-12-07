@@ -56,7 +56,9 @@ export type InternalStatusEvents =
 export const connectToNats = fromPromise(
   async ({
     input,
+    signal,
   }: {
+    signal: AbortSignal
     input: {
       opts: ConnectionOptions
       auth?: AuthConfig
@@ -79,7 +81,12 @@ export const connectToNats = fromPromise(
       }),
     }
     const debug = Boolean(mergedOpts.debug)
+    signal.throwIfAborted()
     const nc = await wsconnect(mergedOpts)
+    if (signal.aborted) {
+      await nc.close()
+      signal.throwIfAborted()
+    }
 
     ;(async () => {
       for await (const status of nc.status()) {
@@ -117,15 +124,6 @@ export const connectToNats = fromPromise(
             // console.debug('Received ping, pong sent automatically')
             break
           case 'forceReconnect':
-            withSpan(
-              'xstate.nats.reconnect',
-              'xstate.nats.error',
-              { 'reconnect.type': type },
-              () => {
-                input.onStatus?.({ type: 'NATS_CONNECTION.RECONNECT', status })
-              },
-            )
-            break
           case 'reconnecting':
             withSpan(
               'xstate.nats.reconnect',

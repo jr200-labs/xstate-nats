@@ -92,6 +92,7 @@ const slowKvMachine = createMachine({
 })
 
 const mockConnection = {
+  reconnect: vi.fn().mockResolvedValue(undefined),
   drain: vi.fn().mockResolvedValue(undefined),
   close: vi.fn().mockResolvedValue(undefined),
   getServer: vi.fn().mockReturnValue('ws://localhost:4222'),
@@ -279,6 +280,31 @@ describe('natsMachine', () => {
     await vi.waitFor(() => {
       expect(actor.getSnapshot().value).toBe('closed')
     })
+    actor.stop()
+  })
+
+  it('keeps the same connection unavailable until a reconnect is confirmed', async () => {
+    const actor = createActor(createTestMachine()).start()
+    configureAndConnect(actor)
+    await vi.waitFor(() => expect(actor.getSnapshot().matches('connected')).toBe(true))
+
+    actor.send({ type: 'RECONNECT_NOW' })
+    expect(mockConnection.reconnect).toHaveBeenCalledOnce()
+    expect(actor.getSnapshot().context.reconnecting).toBe(true)
+    actor.send({ type: 'NATS_CONNECTION.RECONNECTING', status: { type: 'forceReconnect' } })
+    expect(actor.getSnapshot().context.reconnecting).toBe(true)
+    actor.send({
+      type: 'NATS_CONNECTION.RECONNECT',
+      status: { type: 'reconnect', server: 'localhost' },
+    })
+    expect(actor.getSnapshot().context.reconnecting).toBe(false)
+    expect(actor.getSnapshot().context.connection).toBe(mockConnection)
+
+    actor.send({
+      type: 'NATS_CONNECTION.DISCONNECTED',
+      status: { type: 'disconnect', server: 'localhost' },
+    })
+    expect(actor.getSnapshot().context.reconnecting).toBe(true)
     actor.stop()
   })
 

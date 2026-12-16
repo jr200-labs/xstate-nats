@@ -28,7 +28,7 @@ jobs:
       - name: Start disposable NATS broker for recovery checks
         env:
           # renovate: datasource=docker depName=nats
-          NATS_IMAGE: nats:2.15.3-alpine
+          NATS_IMAGE: nats:2.15.4-alpine
         run: |
           docker run -d --name demo-nats -p 127.0.0.1:42222:42222 \
             -v "$PWD/nats-server.conf:/etc/nats/nats-server.conf:ro" \

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.10.5](https://github.com/jr200-labs/xstate-nats/compare/v0.10.4...v0.10.5) (2026-12-17)
+
+
+### Bug Fixes
+
+* **deps:** update all non-major dependencies ([#176](https://github.com/jr200-labs/xstate-nats/issues/176)) ([292cdfb](https://github.com/jr200-labs/xstate-nats/commit/292cdfbe89c60c9f525b0f18de06627f695c8938))
+* **deps:** update dependency jr200-labs/github-action-templates to shared-v0.1.117 ([#175](https://github.com/jr200-labs/xstate-nats/issues/175)) ([9600ae8](https://github.com/jr200-labs/xstate-nats/commit/9600ae8d3c8117b2ce400c60e878c400fd92dc48))
+* **deps:** update github-actions ([#177](https://github.com/jr200-labs/xstate-nats/issues/177)) ([c210e9c](https://github.com/jr200-labs/xstate-nats/commit/c210e9cb0b59cd13231eb616272543ef83c43937))
+
 ## [0.10.4](https://github.com/jr200-labs/xstate-nats/compare/v0.10.3...v0.10.4) (2026-12-07)
 
 
